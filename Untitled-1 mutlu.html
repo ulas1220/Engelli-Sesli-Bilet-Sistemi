@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Sesli Bilet Sistemi (Tek Sayfa)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+/* GENEL AYARLAR */
+* { box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #2563eb, #22c55e);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    padding: 20px;
+}
+
+/* ANA KUTU */
+.container {
+    background: #ffffff;
+    width: 420px;
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+    padding: 30px;
+    position: relative;
+    overflow: hidden;
+    transition: height 0.3s ease;
+}
+
+/* BAŞLIKLAR */
+h2 { text-align: center; color: #2563eb; margin-top: 0; margin-bottom: 10px; }
+p.sub-text { text-align: center; font-size: 13px; color: #6b7280; margin-bottom: 20px; }
+
+/* SAYFA GEÇİŞ SİSTEMİ */
+.step-section { display: none; animation: fadeIn 0.5s; }
+.step-section.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* FORM ELEMANLARI */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px; }
+.input-group { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 8px 12px; }
+.input-group.full { grid-column: 1 / -1; }
+.input-group label { display: block; font-size: 11px; color: #6b7280; margin-bottom: 3px; }
+.input-group input, .input-group select { width: 100%; border: none; background: transparent; font-size: 14px; outline: none; font-weight: 500; }
+
+/* FİYAT KARTI */
+.price-card { background: #eff6ff; border: 2px dashed #2563eb; text-align: center; padding: 10px; border-radius: 12px; margin-bottom: 15px; }
+.price-val { font-size: 20px; font-weight: bold; color: #2563eb; }
+
+/* BUTONLAR */
+button { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; margin-top: 10px; font-weight: 600; transition: 0.2s; }
+button:hover { opacity: 0.9; }
+.btn-voice { background: #3b82f6; color: white; }
+.btn-next { background: #16a34a; color: white; }
+.btn-back { background: #9ca3af; color: white; }
+.btn-cancel { background: #ef4444; color: white; }
+.btn-print { background: #2563eb; color: white; }
+
+/* ÖDEME SEÇENEKLERİ */
+.payment-option { display: flex; align-items: center; padding: 12px; border: 1px solid #ddd; border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+.payment-option:hover { background: #f3f4f6; }
+.payment-option input { margin-right: 10px; transform: scale(1.2); }
+
+/* BİLET ÖZETİ */
+.ticket-details { background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; margin-top: 10px; }
+.detail-row { display: flex; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+.detail-row span:first-child { color: #64748b; font-size: 12px; }
+.detail-row span:last-child { color: #0f172a; font-weight: 600; font-size: 14px; }
+#qrcode { display: flex; justify-content: center; margin: 20px 0; }
+
+/* ASİSTAN BUTONLARI */
+.float-btns { position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; }
+.mini-btn { width: 30px; height: 30px; border-radius: 50%; border: none; color: white; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="float-btns">
+        <button class="mini-btn" style="background:#8b5cf6" onclick="speak('Size nasıl yardımcı olabilirim?')" title="Asistan">🤖</button>
+        <button class="mini-btn" style="background:#ef4444" onclick="alert('Acil durum bildirildi!')" title="Acil Durum">🚨</button>
+    </div>
+
+    <div id="step-1" class="step-section active">
+        <h2>🎟️ Bilet Oluştur</h2>
+        <p class="sub-text">Bilgileri girin veya sesli komut kullanın.</p>
+
+        <div class="grid-2">
+            <div class="input-group full">
+                <label>Ad Soyad</label>
+                <input type="text" id="name" placeholder="Yolcu Adı">
+            </div>
+            <div class="input-group">
+                <label>Nereden</label>
+                <select id="start" onchange="calculatePrice()">
+                    <option value="">Seçiniz</option><option>İstanbul</option><option>Ankara</option><option>İzmir</option><option>Antalya</option><option>Bursa</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Nereye</label>
+                <select id="end" onchange="calculatePrice()">
+                    <option value="">Seçiniz</option><option>İstanbul</option><option>Ankara</option><option>İzmir</option><option>Antalya</option><option>Bursa</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Tarih</label>
+                <input type="date" id="date">
+            </div>
+            <div class="input-group">
+                <label>Saat</label>
+                <input type="time" id="time">
+            </div>
+            <div class="input-group full">
+                <label>Koltuk No</label>
+                <select id="seat">
+                    <option value="">Seçiniz</option>
+                    <script>for(let i=1;i<=40;i++) document.write(`<option>${i}</option>`);</script>
+                </select>
+            </div>
+        </div>
+
+        <div class="price-card">
+            <span style="font-size:12px; color:#2563eb">Tahmini Tutar</span><br>
+            <span class="price-val" id="display-price">0 TL</span>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <button class="btn-voice" onclick="startVoice()">🎤 Sesli Doldur</button>
+            <button class="btn-next" onclick="goToStep(2)">Ödemeye Geç ➔</button>
+        </div>
+    </div>
+
+    <div id="step-2" class="step-section">
+        <h2>💳 Ödeme Ekranı</h2>
+        <p class="sub-text">Lütfen ödeme yöntemi seçiniz.</p>
+
+        <div class="payment-option" onclick="selectPay('card')">
+            <input type="radio" name="pay" id="pay-card" checked>
+            <label for="pay-card">Kredi Kartı ile Öde</label>
+        </div>
+        <div class="payment-option" onclick="selectPay('cash')">
+            <input type="radio" name="pay" id="pay-cash">
+            <label for="pay-cash">Nakit / Havale</label>
+        </div>
+        <div class="payment-option" onclick="selectPay('free')">
+            <input type="radio" name="pay" id="pay-free">
+            <label for="pay-free">♿ Engelli (Ücretsiz)</label>
+        </div>
+
+        <div class="price-card">
+            <span style="font-size:12px;">Ödenecek Tutar</span><br>
+            <span class="price-val" id="final-price">0 TL</span>
+        </div>
+
+        <button class="btn-next" onclick="finishTicket()">Ödemeyi Tamamla ✅</button>
+        <button class="btn-back" onclick="goToStep(1)">🔙 Geri Dön</button>
+    </div>
+
+    <div id="step-3" class="step-section">
+        <h2>✅ Biletiniz Hazır</h2>
+        <p class="sub-text">İyi yolculuklar dileriz.</p>
+
+        <div id="qrcode"></div>
+
+        <div class="ticket-details">
+            <div class="detail-row"><span>Yolcu</span><span id="t-name">-</span></div>
+            <div class="detail-row"><span>Rota</span><span id="t-route">-</span></div>
+            <div class="detail-row"><span>Tarih / Saat</span><span id="t-datetime">-</span></div>
+            <div class="detail-row"><span>Koltuk</span><span id="t-seat">-</span></div>
+            <div class="detail-row"><span>Ödeme</span><span id="t-payment">-</span></div>
+            <div class="detail-row" style="border:none"><span>Tutar</span><span id="t-price" style="color:#16a34a">-</span></div>
+        </div>
+
+        <button class="btn-print" onclick="window.print()">🖨️ Yazdır / Kaydet</button>
+        <button class="btn-cancel" onclick="resetSystem()">❌ Yeni Bilet Al</button>
+    </div>
+
+</div>
+
+<script>
+/* --- VERİ YÖNETİMİ --- */
+let ticketData = {
+    price: 0,
+    paymentMethod: 'Kredi Kartı'
+};
+
+/* --- SESLİ OKUMA FONKSİYONU --- */
+function speak(text) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "tr-TR";
+    speechSynthesis.speak(u);
+}
+
+/* --- SAYFA GEÇİŞLERİ --- */
+function goToStep(step) {
+    if(step === 2) {
+        if(!validateStep1()) return;
+        document.getElementById("final-price").innerText = ticketData.price + " TL";
+        speak("Ödeme ekranındasınız. Tutar " + ticketData.price + " lira.");
+    }
+    
+    document.querySelectorAll('.step-section').forEach(el => el.classList.remove('active'));
+    document.getElementById('step-' + step).classList.add('active');
+}
+
+/* --- ADIM 1: HESAPLAMA VE DOĞRULAMA --- */
+function calculatePrice() {
+    const s = document.getElementById("start").value;
+    const e = document.getElementById("end").value;
+    const disp = document.getElementById("display-price");
+
+    if(s && e) {
+        if(s === e) {
+            disp.innerText = "Hatalı Rota";
+            ticketData.price = 0;
+        } else {
+            // Basit fiyat algoritması: Harf sayısı farkı * 50 + 400
+            let price = 400 + (Math.abs(s.length - e.length) * 50);
+            ticketData.price = price;
+            disp.innerText = price + " TL";
+        }
+    } else {
+        disp.innerText = "0 TL";
+    }
+}
+
+function validateStep1() {
+    const fields = ['name', 'start', 'end', 'date', 'time', 'seat'];
+    let valid = true;
+    fields.forEach(id => {
+        if(!document.getElementById(id).value) valid = false;
+    });
+
+    if(!valid) {
+        alert("Lütfen tüm alanları doldurunuz!");
+        speak("Lütfen eksik alanları doldurunuz.");
+        return false;
+    }
+    if(ticketData.price === 0) {
+        alert("Geçersiz rota!");
+        return false;
+    }
+    return true;
+}
+
+/* --- SESLİ DOLDURMA (BASİT) --- */
+function startVoice() {
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = "tr-TR";
+    speak("Dinliyorum, lütfen adınızı söyleyin.");
+    recognition.start();
+
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("name").value = transcript;
+        speak("Anlaşıldı: " + transcript);
+    };
+}
+
+/* --- ADIM 2: ÖDEME SEÇİMİ --- */
+function selectPay(type) {
+    document.getElementById('pay-' + type).checked = true;
+    if(type === 'card') ticketData.paymentMethod = "Kredi Kartı";
+    if(type === 'cash') ticketData.paymentMethod = "Nakit";
+    if(type === 'free') ticketData.paymentMethod = "Ücretsiz (Engelli)";
+}
+
+/* --- ADIM 3: BİLET OLUŞTURMA VE QR --- */
+function finishTicket() {
+    // Verileri Topla
+    ticketData.name = document.getElementById("name").value;
+    ticketData.start = document.getElementById("start").value;
+    ticketData.end = document.getElementById("end").value;
+    ticketData.date = document.getElementById("date").value;
+    ticketData.time = document.getElementById("time").value;
+    ticketData.seat = document.getElementById("seat").value;
+
+    // Ekrana Yaz
+    document.getElementById("t-name").innerText = ticketData.name;
+    document.getElementById("t-route").innerText = `${ticketData.start} ➔ ${ticketData.end}`;
+    document.getElementById("t-datetime").innerText = `${ticketData.date} / ${ticketData.time}`;
+    document.getElementById("t-seat").innerText = ticketData.seat;
+    document.getElementById("t-payment").innerText = ticketData.paymentMethod;
+    document.getElementById("t-price").innerText = ticketData.price + " TL";
+
+    // QR Kod Oluştur (Önce temizle)
+    document.getElementById("qrcode").innerHTML = "";
+    const qrText = `Yolcu: ${ticketData.name}\nRota: ${ticketData.start}-${ticketData.end}\nKoltuk: ${ticketData.seat}\nDurum: Onaylandı`;
+    new QRCode(document.getElementById("qrcode"), {
+        text: qrText,
+        width: 120,
+        height: 120
+    });
+
+    // Sayfayı Değiştir
+    goToStep(3);
+    speak("Biletiniz başarıyla oluşturuldu. İyi yolculuklar.");
+}
+
+function resetSystem() {
+    if(confirm("Yeni bilet almak istiyor musunuz?")) {
+        window.location.reload();
+    }
+}
+</script>
+
+</body>
+</html>
